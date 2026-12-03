@@ -49,6 +49,11 @@ resources:
   - type: python_script
     path: script.py
   - path: /src/utils/exit_codes.py
+  - path: knn_fallback.py
+
+test_resources:
+  - type: python_script
+    path: test_knn_fallback.py
 
 engines:
   - type: docker

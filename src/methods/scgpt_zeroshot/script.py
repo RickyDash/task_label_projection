@@ -7,7 +7,6 @@ import gdown
 import scgpt
 import torch
 import tempfile
-import numpy as np
 
 ## VIASH START
 par = {
@@ -25,16 +24,7 @@ meta = {
 
 sys.path.append(meta["resources_dir"])
 from exit_codes import exit_non_applicable
-
-# Functions to perform similarity search when faiss is not used
-def l2_sim(a, b):
-  sims = -np.linalg.norm(a - b, axis=1)
-  return sims
-
-def get_similar_vectors(vector, ref, top_k=10):
-  sims = l2_sim(vector, ref)
-  top_k_idx = np.argsort(sims)[::-1][:top_k]
-  return top_k_idx, sims[top_k_idx]
+from knn_fallback import predict_knn_labels
 
 def embed_in_chunks(adata, chunk_size, **kwargs):
   """Run scgpt.tasks.embed_data on slices of `chunk_size` cells and concatenate.
@@ -149,16 +139,17 @@ if par["use_faiss"]:
   index.add(ref_embed)
   # Query dataset, k - number of closest elements (returns 2 numpy arrays)
   distances, labels = index.search(test_embed, k)
-  
-idx_list=[i for i in range(test_embed.X.shape[0])]
-preds = []
-for k in idx_list:
-  if par["use_faiss"]:
+
+  idx_list=[i for i in range(test_embed.X.shape[0])]
+  preds = []
+  for k in idx_list:
     idx = labels[k]
-  else:
-    idx, sim = get_similar_vectors(test_embed.X[k][np.newaxis, ...], ref_embed.X, k)
-  pred = ref_embed.obs["label"][idx].value_counts()
-  preds.append(pred.index[0])
+    pred = ref_embed.obs["label"][idx].value_counts()
+    preds.append(pred.index[0])
+else:
+  preds = predict_knn_labels(
+    ref_embed.X, ref_embed.obs["label"], test_embed.X, n_neighbors=k
+  )
 
 input_test.obs["label_pred"] = preds
 input_test.obs["label_pred"] = input_test.obs["label_pred"].astype("category")

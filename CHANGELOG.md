@@ -14,6 +14,8 @@
 
 ## MINOR CHANGES
 
+* Fix scGPT zero-shot fallback voting to use ten neighbors for every query instead of the query row index, with lightweight regression coverage for query order and chunking invariance.
+
 * Update scPRINT to better handle large datasets, including a new default model (PR #20)
 
 * Update Geneformer for new model versions (PR #24)
